@@ -50,8 +50,8 @@ public class AuthSqlExamples {
   public void example10(Vertx vertx, SqlClient sqlClient) {
 
     SqlAuthenticationOptions options = new SqlAuthenticationOptions()
-      // the password is expected in the first column, any other
-      // column is available to the attribute mapper
+      // the hashed password must be in the first column, the
+      // mapper receives the complete row
       .setAuthenticationQuery(
         "SELECT password, email FROM users WHERE username = ?");
 

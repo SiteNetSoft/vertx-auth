@@ -114,13 +114,13 @@ public class MySQLTest {
   }
 
   @Test
-  public void testAuthenticateWithAttributeMapper(TestContext should) {
+  public void testAuthenticateWithPrincipalMapper(TestContext should) {
     final Async test = should.async();
 
     AuthenticationProvider authn = SqlAuthentication.create(mysql,
       new SqlAuthenticationOptions()
         .setAuthenticationQuery("SELECT password, email FROM users WHERE username = ?"),
-      row -> new JsonObject().put("email", row.getString("email")));
+      row -> new JsonObject().put("email", row.getString("email")).put("username", "other"));
 
     Credentials authInfo = new UsernamePasswordCredentials("lopus", "secret");
 
@@ -130,7 +130,29 @@ public class MySQLTest {
         final User user = authenticate.result();
         should.assertNotNull(user);
         should.assertEquals("lopus", user.principal().getString("username"));
-        should.assertEquals("lopus@vertx.io", user.attributes().getString("email"));
+        should.assertEquals("lopus@vertx.io", user.principal().getString("email"));
+        should.assertFalse(user.attributes().containsKey("email"));
+        test.complete();
+      });
+  }
+
+  @Test
+  public void testAuthenticateWithFailingPrincipalMapper(TestContext should) {
+    final Async test = should.async();
+
+    AuthenticationProvider authn = SqlAuthentication.create(mysql,
+      new SqlAuthenticationOptions()
+        .setAuthenticationQuery("SELECT password, email FROM users WHERE username = ?"),
+      row -> {
+        throw new IllegalStateException("mapper failure");
+      });
+
+    Credentials authInfo = new UsernamePasswordCredentials("lopus", "secret");
+
+    authn.authenticate(authInfo)
+      .onComplete(authenticate -> {
+        should.assertTrue(authenticate.failed());
+        should.assertEquals("Failure in authentication", authenticate.cause().getMessage());
         test.complete();
       });
   }

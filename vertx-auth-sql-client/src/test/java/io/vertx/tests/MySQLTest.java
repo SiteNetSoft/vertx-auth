@@ -1,5 +1,6 @@
 package io.vertx.tests;
 
+import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.auth.User;
 import io.vertx.ext.auth.authentication.AuthenticationProvider;
@@ -120,7 +121,10 @@ public class MySQLTest {
     AuthenticationProvider authn = SqlAuthentication.create(mysql,
       new SqlAuthenticationOptions()
         .setAuthenticationQuery("SELECT password, email FROM users WHERE username = ?"),
-      row -> new JsonObject().put("email", row.getString("email")).put("username", "other"));
+      row -> new JsonObject()
+        .put("email", row.getString("email"))
+        .put("username", "other")
+        .put("amr", new JsonArray().add("other")));
 
     Credentials authInfo = new UsernamePasswordCredentials("lopus", "secret");
 
@@ -130,6 +134,7 @@ public class MySQLTest {
         final User user = authenticate.result();
         should.assertNotNull(user);
         should.assertEquals("lopus", user.principal().getString("username"));
+        should.assertEquals(new JsonArray().add("pwd"), user.principal().getJsonArray("amr"));
         should.assertEquals("lopus@vertx.io", user.principal().getString("email"));
         should.assertFalse(user.attributes().containsKey("email"));
         test.complete();
